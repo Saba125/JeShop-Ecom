@@ -41,7 +41,7 @@ Api.interceptors.response.use(
       error.response?.data?.error ||
       'An unexpected error occurred.';
 
-    toast.error(message);
+    // toast.error(message);
     return Promise.reject(error);
   }
 );

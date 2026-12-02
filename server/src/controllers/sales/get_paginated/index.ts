@@ -7,6 +7,7 @@ const getPaginatedSales = async (req: Request, res: Response) => {
   const page = parseInt(req.query.page as string) || 1;
   const pageSize = parseInt(req.query.pageSize as string) || 10;
   const offset = (page - 1) * pageSize;
+  console.log(`i am geherte`)
   const dbRes = await db.select(`
     SELECT
       s.uid as uid,

@@ -17,9 +17,7 @@ export async function authMiddleware(req: Request, res: Response, next: NextFunc
   const db: IDbTools = req.app.locals.db!;
   const headers = req.headers;
   const authorizationHeader = headers["authorization"];
-  if (!authorizationHeader) {
-    return helpers.sendError(res, "Authorization headers not found");
-  }
+
   const refreshToken = authorizationHeader.split(" ")[1];
   try {
     const verify: any = jwt.verify(refreshToken, config.JWT_SECRET);

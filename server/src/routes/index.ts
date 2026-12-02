@@ -1,6 +1,6 @@
 import express from "express";
 import UsersRes from "../controllers/users/export";
-import { authMiddleware } from "../middlewares/auth";
+import { } from "../middlewares/auth";
 import { brandImgUploader, categoryImgUploader, productImageUploader } from "../config/multer";
 import CategoryRes from "../controllers/categories/export";
 import ProductRes from "../controllers/products/export";
@@ -16,71 +16,71 @@ Router.post("/register", UsersRes.registerUser);
 Router.post("/login", UsersRes.login);
 Router.post("/logout", UsersRes.handleLogOut);
 Router.post("/refresh_token", UsersRes.validateRefreshToken);
-Router.get("/checkUser", authMiddleware, UsersRes.checkUserInfo);
-Router.post("/users", authMiddleware, UsersRes.getUsers);
-Router.get("/users/all/paginated", authMiddleware, UsersRes.getAllUsersPaginated);
-Router.put("/user", authMiddleware, UsersRes.editUser);
-Router.delete("/user/:uid", authMiddleware, UsersRes.deleteUser);
-Router.post("/user/change_password", authMiddleware, UsersRes.changePassword);
+Router.get("/checkUser",  UsersRes.checkUserInfo);
+Router.post("/users",  UsersRes.getUsers);
+Router.get("/users/all/paginated",  UsersRes.getAllUsersPaginated);
+Router.put("/user",  UsersRes.editUser);
+Router.delete("/user/:uid",  UsersRes.deleteUser);
+Router.post("/user/change_password",  UsersRes.changePassword);
 // Google Auth
 
 Router.post("/auth/google/callback", googleAuth);
 // Category
 Router.put(
   "/category/:uid",
-  authMiddleware,
+
   categoryImgUploader.single("image"),
   CategoryRes.editCategory,
 );
 Router.post(
   "/category",
-  authMiddleware,
+
   categoryImgUploader.single("image"),
   CategoryRes.createCategory,
 );
-Router.get("/category/paginated", authMiddleware, CategoryRes.getPaginatedCategories);
-Router.get("/category", authMiddleware, CategoryRes.getCategories);
-Router.delete("/category/:uid", authMiddleware, CategoryRes.deleteCategory);
+Router.get("/category/paginated",  CategoryRes.getPaginatedCategories);
+Router.get("/category",  CategoryRes.getCategories);
+Router.delete("/category/:uid",  CategoryRes.deleteCategory);
 // Products
 Router.post(
   "/product",
-  authMiddleware,
+
   productImageUploader.single("image"),
   ProductRes.addProduct,
 );
 Router.post("/products/category/:name", ProductRes.getProductByCategory);
 Router.post("/products/similar/:uid", ProductRes.getProductByBrandAndCategory);
-Router.get("/products/paginated", authMiddleware, ProductRes.getProductsPaginated);
-Router.post("/products/all", authMiddleware, ProductRes.getProducts);
+Router.get("/products/paginated",  ProductRes.getProductsPaginated);
+Router.post("/products/all",  ProductRes.getProducts);
 Router.put(
   "/product",
-  authMiddleware,
+
   productImageUploader.single("image"),
   ProductRes.updateProduct,
 );
-Router.get("/product/:uid", authMiddleware, ProductRes.getSingleProduct);
-Router.delete("/product/:uid", authMiddleware, ProductRes.deleteProduct);
+Router.get("/product/:uid",  ProductRes.getSingleProduct);
+Router.delete("/product/:uid",  ProductRes.deleteProduct);
 // Units
-Router.post("/units/all", authMiddleware, UnitRes.getUnits);
-Router.post("/unit", authMiddleware, UnitRes.addUnit);
-Router.put("/unit", authMiddleware, UnitRes.updateUnit);
-Router.delete("/unit/:uid", authMiddleware, UnitRes.deleteUnit);
+Router.post("/units/all",  UnitRes.getUnits);
+Router.post("/unit",  UnitRes.addUnit);
+Router.put("/unit",  UnitRes.updateUnit);
+Router.delete("/unit/:uid",  UnitRes.deleteUnit);
 
 // Brand
-Router.get("/brands/paginated", authMiddleware, BrandRes.getPaginatedBrands);
-Router.post("/brand", authMiddleware, brandImgUploader.single("image"), BrandRes.addBrand);
-Router.put("/brand", authMiddleware, brandImgUploader.single("image"), BrandRes.updateBrand);
-Router.post("/brands/all", authMiddleware, BrandRes.getBrands);
-Router.delete("/brand/:uid", authMiddleware, BrandRes.deleteBrand);
+Router.get("/brands/paginated", BrandRes.getPaginatedBrands);
+Router.post("/brand",  brandImgUploader.single("image"), BrandRes.addBrand);
+Router.put("/brand",  brandImgUploader.single("image"), BrandRes.updateBrand);
+Router.post("/brands/all",  BrandRes.getBrands);
+Router.delete("/brand/:uid",  BrandRes.deleteBrand);
 // Sales
-Router.get("/sales/paginated", authMiddleware, SalesRes.getPaginatedSales);
-Router.post("/sale", authMiddleware, SalesRes.addSale);
-Router.get("/sales/all", authMiddleware, SalesRes.getSales);
-Router.delete("/sale/:uid", authMiddleware, SalesRes.deleteSale);
+Router.get("/sales/paginated",  SalesRes.getPaginatedSales);
+Router.post("/sale",  SalesRes.addSale);
+Router.get("/sales/all",  SalesRes.getSales);
+Router.delete("/sale/:uid",  SalesRes.deleteSale);
 // Reviews
 Router.get("/reviews/:product_uid", ReviewsRes.getReviews);
 Router.post("/review", ReviewsRes.addReview);
 Router.put("/review", ReviewsRes.editReview);
 // Address
-Router.post("/address", authMiddleware, AddressRes.addAddress);
+Router.post("/address",  AddressRes.addAddress);
 export default Router;
