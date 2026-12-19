@@ -11,6 +11,8 @@ import TermsPage from '@/pages/terms';
 import SaleProductsSection from '@/components/common/sale-products-section';
 import FeaturedProductsSection from '@/components/common/featured-products-section';
 import ProfilePage from '@/pages/profile';
+import BrandsPage from '@/pages/brands/page';
+import ProductsByBrandPage from '@/pages/products_by_brand/page';
 const AuthLayout = lazy(() => import('../pages/(auth)/layout'));
 const SignIn = lazy(() => import('../pages/(auth)/sign-in'));
 const SignUp = lazy(() => import('../pages/(auth)/sign-up'));
@@ -75,6 +77,14 @@ const UserRoutes = () => {
                 {
                     path: 'terms',
                     element: <TermsPage />,
+                },
+                {
+                    path: 'brands',
+                    element: <BrandsPage />,
+                },
+                {
+                    path: 'brands/:uid',
+                    element: <ProductsByBrandPage />,
                 },
             ],
         },

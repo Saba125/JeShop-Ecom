@@ -1,6 +1,6 @@
 import type { RootState } from '@/store/store';
 import { useSelector, useDispatch } from 'react-redux';
-import { Heart, ShoppingCart, X } from 'lucide-react';
+import { Heart, ShoppingCart, Trash2, Package } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { removeItemFromWishlist } from '@/store/wishListSlice';
 import { addItemToCart } from '@/store/cartSlice';
@@ -8,11 +8,15 @@ import { API_URL } from '@/constants';
 import type { WishlistItems } from '@/types';
 import Empty from '@/components/common/empty';
 import { useNavigate } from 'react-router-dom';
+import clsx from 'clsx';
+
+const card = 'rounded-3xl bg-white dark:bg-slate-900 ring-1 ring-slate-200 dark:ring-slate-800';
 
 const Wishlist = () => {
     const wishlist = useSelector((state: RootState) => state.wishlist.products);
     const dispatch = useDispatch();
-    const navigate = useNavigate()
+    const navigate = useNavigate();
+
     const handleRemove = (product: WishlistItems) => {
         dispatch(removeItemFromWishlist(product));
     };
@@ -21,200 +25,159 @@ const Wishlist = () => {
         dispatch(addItemToCart(item));
     };
 
+    const available = wishlist.filter((item) => item.stock > 0);
+
     const handleAddAllToCart = () => {
-        wishlist.forEach((item) => {
-            if (item.stock > 0) {
-                dispatch(addItemToCart(item));
-            }
-        });
+        available.forEach((item) => dispatch(addItemToCart(item)));
     };
 
     const totalValue = wishlist.reduce((sum, item) => sum + item.new_price, 0);
+
     if (wishlist.length === 0) {
-        return <Empty
-        cn='border-0 shadow-none'
-        title='თქვენი სურვილების სია ცარიელია'
-        subTitle='დაამატეთ პროდუქტები რომლებიც მოგწონთ'
-        icon={Heart}
-        iconCn='w-16 h-16 mx-auto text-gray-500 mb-2'
-        extraBtn='დაიწყე შოპინგი'
-        extraBtnCn='mt-4'
-        extraBtnIcon={ShoppingCart}
-        onClick={() => navigate("/")}
-        />
+        return (
+            <Empty
+                cn="border-0 shadow-none"
+                title="თქვენი სურვილების სია ცარიელია"
+                subTitle="დაამატეთ პროდუქტები რომლებიც მოგწონთ"
+                icon={Heart}
+                iconCn="w-16 h-16 mx-auto text-gray-500 mb-2"
+                extraBtn="დაიწყე შოპინგი"
+                extraBtnCn="mt-4"
+                extraBtnIcon={ShoppingCart}
+                onClick={() => navigate('/')}
+            />
+        );
     }
 
     return (
-        <div className="container mx-auto px-4 py-6 md:py-8">
-            {/* Header */}
-            <h1 className="text-2xl md:text-3xl font-bold mb-6 md:mb-8">სურვილების სია</h1>
+        <div className="container mx-auto px-4 lg:px-0 py-6 md:py-8">
+            <div className="flex items-baseline gap-3 mb-6 md:mb-8">
+                <h1 className="text-2xl md:text-3xl font-bold tracking-tight">სურვილების სია</h1>
+                <span className="text-slate-500 dark:text-slate-400">{wishlist.length}</span>
+            </div>
 
-            <>
-                <div className="bg-white rounded-lg shadow-sm mb-4">
-                    <div className="hidden md:grid grid-cols-12 gap-4 p-4 text-sm font-semibold text-gray-600 border-b">
-                        <div className="col-span-6">დასახელება</div>
-                        <div className="col-span-2 text-center">ღირებულება</div>
-                        <div className="col-span-2 text-center">მარაგის საუკეთო</div>
-                        <div className="col-span-2"></div>
-                    </div>
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                {/* Items */}
+                <div className="lg:col-span-8 space-y-3">
+                    {wishlist.map((item) => {
+                        const inStock = item.stock > 0;
+                        const discount =
+                            item.has_sale && item.old_price
+                                ? Math.round(((item.old_price - item.new_price) / item.old_price) * 100)
+                                : 0;
 
-                    {wishlist.map((item) => (
-                        <div
-                            key={item.product_uid}
-                            className="border-b last:border-b-0 hover:bg-gray-50 transition-colors"
-                        >
-                            {/* Desktop layout */}
-                            <div className="hidden md:grid grid-cols-12 gap-4 p-4 items-center">
-                                <div className="col-span-6 flex items-center gap-4">
-                                    <button
-                                        onClick={() => handleRemove(item)}
-                                        className="text-gray-400 hover:text-red-500 transition-colors"
-                                    >
-                                        <X className="w-5 h-5" />
-                                    </button>
-                                    <div className="w-20 h-20 bg-gray-100 rounded-lg overflow-hidden flex-shrink-0">
-                                        {item.product_image ? (
-                                            <img
-                                                src={`${API_URL}${item.product_image}`}
-                                                alt={item.product_name}
-                                                className="w-full h-full object-cover"
-                                            />
-                                        ) : (
-                                            <div className="w-full h-full flex items-center justify-center">
-                                                <ShoppingCart className="w-8 h-8 text-gray-300" />
-                                            </div>
-                                        )}
-                                    </div>
-                                    <h3 className="font-semibold text-gray-900">
-                                        {item.product_name}
-                                    </h3>
-                                </div>
-
-                                <div className="col-span-2 text-center">
-                                    <div className="flex flex-col items-center gap-1">
-                                        <span className="text-lg font-bold text-primary">
-                                            {item.new_price.toFixed(2)} ₾
-                                        </span>
-                                        {item.has_sale && item.old_price && (
-                                            <span className="text-sm text-gray-400 line-through">
-                                                {item.old_price.toFixed(2)} ₾
-                                            </span>
-                                        )}
-                                    </div>
-                                </div>
-
-                                <div className="col-span-2 text-center">
-                                    <span
-                                        className={`text-sm font-medium ${
-                                            item.stock > 0 ? 'text-green-600' : 'text-red-600'
-                                        }`}
-                                    >
-                                        {item.stock > 0
-                                            ? `${item.stock} ერთეული`
-                                            : 'არ არის მარაგში'}
-                                    </span>
-                                </div>
-
-                                <div className="col-span-2 flex justify-end">
-                                    <Button
-                                        onClick={() => handleAddToCart(item)}
-                                        disabled={item.stock === 0}
-                                    >
-                                        კალათაში დამატება
-                                    </Button>
-                                </div>
-                            </div>
-
-                            {/* Mobile layout */}
-                            <div className="flex md:hidden gap-3 p-4">
-                                {/* Image */}
-                                <div className="w-20 h-20 bg-gray-100 rounded-lg overflow-hidden flex-shrink-0">
+                        return (
+                            <article
+                                key={item.product_uid}
+                                className={clsx(card, 'p-3 sm:p-4 flex gap-4')}
+                            >
+                                <div className="relative w-24 h-24 sm:w-28 sm:h-28 shrink-0 rounded-2xl bg-slate-50 dark:bg-slate-800 flex items-center justify-center overflow-hidden">
                                     {item.product_image ? (
                                         <img
                                             src={`${API_URL}${item.product_image}`}
                                             alt={item.product_name}
-                                            className="w-full h-full object-cover"
+                                            className={clsx(
+                                                'w-full h-full object-contain p-2',
+                                                !inStock && 'opacity-50'
+                                            )}
                                         />
                                     ) : (
-                                        <div className="w-full h-full flex items-center justify-center">
-                                            <ShoppingCart className="w-8 h-8 text-gray-300" />
-                                        </div>
+                                        <Package className="w-8 h-8 text-slate-300" />
+                                    )}
+                                    {discount > 0 && (
+                                        <span className="absolute top-1.5 left-1.5 rounded-full bg-red-500 text-white text-xs font-medium px-2 py-0.5">
+                                            -{discount}%
+                                        </span>
                                     )}
                                 </div>
 
-                                {/* Info */}
-                                <div className="flex-1 min-w-0">
-                                    <div className="flex items-start justify-between gap-2">
-                                        <h3 className="font-semibold text-gray-900 text-sm leading-tight">
+                                <div className="flex-1 min-w-0 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-6">
+                                    <div className="flex-1 min-w-0 space-y-1.5">
+                                        <h3 className="font-semibold leading-snug line-clamp-2">
                                             {item.product_name}
                                         </h3>
-                                        <button
-                                            onClick={() => handleRemove(item)}
-                                            className="text-gray-400 hover:text-red-500 transition-colors flex-shrink-0"
+                                        <span
+                                            className={clsx(
+                                                'inline-flex items-center gap-1.5 text-sm font-medium',
+                                                inStock ? 'text-emerald-600' : 'text-red-600'
+                                            )}
                                         >
-                                            <X className="w-4 h-4" />
-                                        </button>
+                                            <span
+                                                className={clsx(
+                                                    'w-2 h-2 rounded-full',
+                                                    inStock ? 'bg-emerald-500' : 'bg-red-500'
+                                                )}
+                                            />
+                                            {inStock ? `${item.stock} ერთეული` : 'არ არის მარაგში'}
+                                        </span>
                                     </div>
 
-                                    <div className="mt-1 flex items-center gap-2">
-                                        <span className="text-base font-bold text-primary">
+                                    <div className="sm:text-right sm:min-w-[96px]">
+                                        <p className="text-xl font-bold text-[#006FEA]">
                                             {item.new_price.toFixed(2)} ₾
-                                        </span>
+                                        </p>
                                         {item.has_sale && item.old_price && (
-                                            <span className="text-xs text-gray-400 line-through">
+                                            <p className="text-sm text-slate-400 line-through">
                                                 {item.old_price.toFixed(2)} ₾
-                                            </span>
+                                            </p>
                                         )}
                                     </div>
 
-                                    <span
-                                        className={`text-xs font-medium mt-1 inline-block ${
-                                            item.stock > 0 ? 'text-green-600' : 'text-red-600'
-                                        }`}
-                                    >
-                                        {item.stock > 0
-                                            ? `${item.stock} ერთეული`
-                                            : 'არ არის მარაგში'}
-                                    </span>
-
-                                    <div className="mt-2">
+                                    <div className="flex items-center gap-2">
                                         <Button
-                                            size="sm"
-                                            className="w-full"
+                                            className="flex-1 sm:flex-none h-11 rounded-xl bg-[#006FEA] hover:bg-[#0056cc] text-white font-semibold"
                                             onClick={() => handleAddToCart(item)}
-                                            disabled={item.stock === 0}
+                                            disabled={!inStock}
                                         >
-                                            კალათაში დამატება
+                                            <ShoppingCart className="w-4 h-4 mr-2" />
+                                            კალათაში
+                                        </Button>
+                                        <Button
+                                            variant="outline"
+                                            aria-label="წაშლა"
+                                            className="h-11 w-11 rounded-xl p-0 text-slate-500 hover:text-red-600"
+                                            onClick={() => handleRemove(item)}
+                                        >
+                                            <Trash2 className="w-4 h-4" />
                                         </Button>
                                     </div>
                                 </div>
-                            </div>
-                        </div>
-                    ))}
+                            </article>
+                        );
+                    })}
                 </div>
 
-                {/* Footer Summary */}
-                <div className="bg-white rounded-lg shadow-sm p-4 md:p-6">
-                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                        <div className="flex items-center gap-6 md:gap-8">
-                            <div>
-                                <p className="text-sm text-gray-600 mb-1">სულ პროდუქტები</p>
-                                <p className="text-xl md:text-2xl font-bold">{wishlist.length}</p>
-                            </div>
-                            <div className="h-10 w-px bg-gray-200"></div>
-                            <div>
-                                <p className="text-sm text-gray-600 mb-1">საერთო ღირებულება</p>
-                                <p className="text-xl md:text-2xl font-bold text-primary">
-                                    {totalValue.toFixed(2)} ₾
-                                </p>
-                            </div>
+                {/* Summary */}
+                <aside className={clsx(card, 'lg:col-span-4 lg:sticky lg:top-6 p-6 space-y-5')}>
+                    <h2 className="text-lg font-semibold">შეჯამება</h2>
+
+                    <dl className="space-y-3 text-sm">
+                        <div className="flex justify-between">
+                            <dt className="text-slate-500 dark:text-slate-400">სულ პროდუქტები</dt>
+                            <dd className="font-semibold tabular-nums">{wishlist.length}</dd>
                         </div>
-                        <Button onClick={handleAddAllToCart} size="lg" className="w-full sm:w-auto">
-                            ყველას კალათაში დამატება
-                        </Button>
-                    </div>
-                </div>
-            </>
+                        <div className="flex justify-between">
+                            <dt className="text-slate-500 dark:text-slate-400">მარაგშია</dt>
+                            <dd className="font-semibold tabular-nums">{available.length}</dd>
+                        </div>
+                        <div className="flex items-baseline justify-between pt-4 border-t border-slate-200 dark:border-slate-800">
+                            <dt className="text-slate-500 dark:text-slate-400">საერთო ღირებულება</dt>
+                            <dd className="text-2xl font-bold text-[#006FEA] tabular-nums">
+                                {totalValue.toFixed(2)} ₾
+                            </dd>
+                        </div>
+                    </dl>
+
+                    <Button
+                        onClick={handleAddAllToCart}
+                        disabled={available.length === 0}
+                        className="w-full h-12 rounded-xl bg-[#006FEA] hover:bg-[#0056cc] text-white font-semibold"
+                    >
+                        <ShoppingCart className="w-4 h-4 mr-2" />
+                        ყველას კალათაში დამატება
+                    </Button>
+                </aside>
+            </div>
         </div>
     );
 };

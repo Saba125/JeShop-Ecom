@@ -31,7 +31,7 @@ function App() {
 
         const  fetchData = async () => {
             try {
-                const res: any = await Api.get('checkUser', { signal: controller.signal });
+                const res: any = await Api.get('checkUser');
 
                 if (!res.error) {
                     dispatch(setUser(res));

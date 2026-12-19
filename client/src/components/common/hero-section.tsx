@@ -32,14 +32,14 @@ const HeroSwiper: React.FC = () => {
       title: 'მექანიკური კლავიატურები',
       description: 'პროფესიონალური RGB კლავიატურები მაქსიმალური კომფორტისთვის',
       gradient: 'from-cyan-500 to-blue-600',
-      image: '/images/moodly-purple.jpg',
+      image: '/images/moodly-purple.png',
     },
     {
       badge: 'უახლესი ტექნოლოგია',
       title: 'უკაბელო გეიმინგ მაუსი',
       description: 'სწრაფი რეაქცია და უნიკალური დიზაინი თქვენი პერფორმანსისთვის',
       gradient: 'from-pink-500 to-purple-600',
-      image: '/images/moodly-purple.png',
+      image: '/images/purple-blue.png',
     },
   ];
 

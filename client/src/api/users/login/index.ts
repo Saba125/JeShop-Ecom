@@ -6,7 +6,7 @@ import { useNavigate } from 'react-router-dom';
 import loginSchema from '@/schemas/login';
 import Api from '@/api/axios';
 import { setUser } from '@/store/userSlice';
-import { REFRESH_TOKEN, AUTH_TOKEN } from '@/constants';
+import { AUTH_TOKEN } from '@/constants';
 export const useLogin = () => {
     const navigate = useNavigate();
     const dispatch = useDispatch();
@@ -15,15 +15,14 @@ export const useLogin = () => {
             const response = await Api.post('login', data);
             return response.data;
         },
-        onSuccess: (data) => {
-            const { accessToken, refreshToken, user } = data;
-            navigate(user.user_type === 1 ? '/admin' : '/');
-            navigate(0);
-            localStorage.setItem(AUTH_TOKEN, accessToken);
-            localStorage.setItem(REFRESH_TOKEN, refreshToken);
-            dispatch(setUser(user));
-            toast.success(`Welcome back, ${user.username}!`);
-        },
+     onSuccess: (data) => {
+  const { authToken, user } = data;
+
+  localStorage.setItem(AUTH_TOKEN, authToken);
+  dispatch(setUser(user));
+
+  navigate(user.user_type === 1 ? '/admin' : '/');
+},
         onError: () => {
             toast.error('მონაცემები არასწორია. გთხოვთ სცადეთ მოგვიანებით.');
         },

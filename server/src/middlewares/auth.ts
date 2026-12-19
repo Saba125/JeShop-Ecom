@@ -13,42 +13,59 @@ declare global {
   }
 }
 
-export async function authMiddleware(req: Request, res: Response, next: NextFunction) {
-  const db: IDbTools = req.app.locals.db!;
-  const headers = req.headers;
-  const authorizationHeader = headers["authorization"];
 
-  const refreshToken = authorizationHeader.split(" ")[1];
+export async function authMiddleware(
+  req: Request,
+  res: Response,
+  next: NextFunction
+) {
   try {
-    const verify: any = jwt.verify(refreshToken, config.JWT_SECRET);
+    const db: IDbTools = req.app.locals.db!;
+
+    const authorizationHeader = req.headers.authorization;
+    console.log(authorizationHeader)
+    if (!authorizationHeader || !authorizationHeader.startsWith("Bearer ")) {
+      return helpers.sendError(res, "Authorization header not found");
+    }
+
+    const token = authorizationHeader.split(" ")[1];
+
+    const verify: any = jwt.verify(token, config.JWT_SECRET);
+
     const user = (await db.selectSingle(
       `
       SELECT u.*,
-       COALESCE(
-       JSON_ARRAYAGG(
-       JSON_OBJECT(
-            'uid', a.uid,
-            'address_text', a.address_text,
-            'address_lng', a.address_lng,
-            'address_lat', a.address_lat
-       )
-       ),
-       JSON_ARRAY()
-       )
-        AS addresses
-        FROM
-        users u
-        LEFT JOIN addresses a on a.user_uid = u.uid
-        WHERE u.uid = :uid
-        GROUP by u.uid
-        `,
+        COALESCE(
+          JSON_ARRAYAGG(
+            JSON_OBJECT(
+              'uid', a.uid,
+              'address_text', a.address_text,
+              'address_lng', a.address_lng,
+              'address_lat', a.address_lat
+            )
+          ),
+          JSON_ARRAY()
+        ) AS addresses
+      FROM users u
+      LEFT JOIN addresses a ON a.user_uid = u.uid
+      WHERE u.uid = :uid
+      GROUP BY u.uid
+      `,
       {
         uid: verify.uid,
-      },
+      }
     )) as IUser;
+
+    if (!user) {
+      return helpers.sendError(res, "User not found");
+    }
+
     req.user = user;
+
     next();
   } catch (error) {
+    console.error("Authentication error:", error);
     return helpers.sendError(res, error);
   }
 }
+

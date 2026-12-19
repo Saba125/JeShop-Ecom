@@ -47,7 +47,6 @@ const existingUser = (await db.selectSingle(
     email: data?.email,
   }
 )) as IUser;
-console.log(existingUser)
   if (!existingUser) {
     return helpers.sendError(res, "User not found");
   }
@@ -68,8 +67,7 @@ console.log(existingUser)
     });
     return helpers.sendError(res, "Invalid password");
   }
-  const accessToken = helpers.createToken({ uid: existingUser.uid }, "1h");
-  const refreshToken = helpers.createToken({ uid: existingUser.uid }, "60d");
+  const authToken = helpers.createToken({ uid: existingUser.uid }, "1d");
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { password, ...user } = existingUser;
 
@@ -95,6 +93,5 @@ console.log(existingUser)
   if (checkEmailNotifications && checkEmailNotifications.login_notification) {
     // Send login notification
   }
-
-  helpers.sendSuccess(res, { accessToken, refreshToken, user });
+  helpers.sendSuccess(res, { authToken, user });
 };
