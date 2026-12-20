@@ -18,9 +18,12 @@ import { API_URL } from '@/constants';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { removeItemFromCart, updateItemQuantity } from '@/store/cartSlice';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { useNavigate } from 'react-router-dom';
 
 const Cart = () => {
+    const navigate = useNavigate()
     const cart = useSelector((state: RootState) => state.cart);
+    console.log(cart)           
     const dispatch = useDispatch();
     const isMobile = useIsMobile();
     const cartItems = cart.products.reduce((total, item) => total + item.quantity, 0);
@@ -241,7 +244,9 @@ const Cart = () => {
 
                             {/* Checkout Button */}
                             <SheetClose asChild>
-                                <Button className="w-full py-6 bg-[#006FEAFF] text-white font-semibold rounded-md hover:bg-[#0056cc] transition-colors text-lg">
+                                <Button onClick={() => {
+                                    navigate("/checkout")
+                                }} className="w-full py-6 bg-[#006FEAFF] text-white font-semibold rounded-md hover:bg-[#0056cc] transition-colors text-lg">
                                     <ShoppingCart className="w-5 h-5 mr-2" />
                                     გადახდა
                                 </Button>

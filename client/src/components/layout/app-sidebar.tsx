@@ -56,7 +56,7 @@ export function AppSidebar({ sidebarItems }: AppSidebarProps) {
     );
 
     return (
-        <Sidebar className="border-r z-60">
+        <Sidebar className="border-r z-60 !top-[var(--announce-offset,36px)] !h-[calc(100svh-var(--announce-offset,36px))]">
             <SidebarHeader className="border-b px-6 py-4">
                 <Logo />
             </SidebarHeader>

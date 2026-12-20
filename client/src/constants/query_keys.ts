@@ -37,6 +37,10 @@ export const queryKeys = {
     all: ['brands'] as const,
     details: (uid: number | string) => ['brands', uid] as const,
   },
+  productsByBrand: {
+    all: ['productsByBrand'] as const,
+    details: (uid: number | string) => ['productsByBrand', uid] as const,
+  },
 
   sales: {
     all: ['sales'] as const,

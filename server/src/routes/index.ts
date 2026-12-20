@@ -72,6 +72,8 @@ Router.post("/brand", authMiddleware, brandImgUploader.single("image"), BrandRes
 Router.put("/brand", authMiddleware, brandImgUploader.single("image"), BrandRes.updateBrand);
 Router.post("/brands/all",  BrandRes.getBrands);
 Router.delete("/brand/:uid", authMiddleware, BrandRes.deleteBrand);
+Router.post("/brand/products",  BrandRes.getProductsByBrand);
+
 // Sales
 Router.get("/sales/paginated", SalesRes.getPaginatedSales);
 Router.post("/sale", authMiddleware, SalesRes.addSale);

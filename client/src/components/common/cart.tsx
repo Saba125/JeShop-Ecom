@@ -43,6 +43,7 @@ const CCard = ({ product, hoveredId, setHoveredId, favorites, toggleFavorite, on
     const isFavorite = favorites.includes(product.uid);
     const inStock = product.stock > 0;
     const originalPrice = parseFloat(product.price);
+    console.log(product)
     const dispatch = useDispatch();
     return (
         <Card

@@ -37,7 +37,6 @@ export const useGetProductsByCategory = (
   filter?: FiltersContext,
   debounceDelay: number = 500 // 500ms default delay
 ) => {
-  // Debounce the entire filter object with deep comparison
   const debouncedFilter = useDebounce(filter, debounceDelay);
   return useQuery<TGetProductsPaginated>({
     queryKey: [
@@ -52,7 +51,6 @@ export const useGetProductsByCategory = (
       });
       return data as TGetProductsPaginated;
     },
-    // Keep previous data while loading new results
     placeholderData: (previousData) => previousData,
   });
 };
