@@ -1,23 +1,21 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import CFlex from '../ui/flex';
-import { CButton } from '../common/custom-button';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useSidebar } from '../ui/sidebar';
-import { Menu, Headphones, Search, X, SearchIcon, Truck } from 'lucide-react';
+import { Headphones, Heart, Home, LayoutGrid, Search, X, Truck } from 'lucide-react';
 import { useTheme } from '@/providers/theme-provider';
 import Cart from '../cart/cart';
 import ProfileSection from '../common/profile-section';
 import { useGetProducts } from '@/api/products/get';
 import type { TGetProducts } from '@/types';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
+import Logo from '../common/logo'; // adjust the path to where your Logo component lives
 import { API_URL } from '@/constants';
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Input } from '../ui/input';
 
-const BAR_H = 36; 
-
-
+const BAR_H = 36;
 
 const useAnnounceOffset = () => {
     useEffect(() => {
@@ -42,6 +40,47 @@ const AnnouncementBar = () =>
                 <span className="hidden sm:inline"> ყველა შეკვეთაზე · სწრაფი გაფორმება</span>
             </span>
         </div>,
+        document.body
+    );
+
+/* ---------- mobile bottom navigation ---------- */
+
+type NavTab = {
+    id: string;
+    label: string;
+    icon: React.ElementType;
+    active: boolean;
+    onClick: () => void;
+};
+
+const MobileBottomNav = ({ tabs, dark }: { tabs: NavTab[]; dark: boolean }) =>
+    createPortal(
+        <nav
+            aria-label="მთავარი ნავიგაცია"
+            className="fixed inset-x-0 bottom-0 z-40 border-t pb-[env(safe-area-inset-bottom)]"
+            style={{ backgroundColor: dark ? '#121212' : '#ffffff' }}
+        >
+            <ul className="mx-auto flex h-16 max-w-md items-stretch">
+                {tabs.map(({ id, label, icon: Icon, active, onClick }) => (
+                    <li key={id} className="flex-1">
+                        <button
+                            type="button"
+                            onClick={onClick}
+                            aria-current={active ? 'page' : undefined}
+                            className={`relative flex h-full w-full flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors ${
+                                active ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
+                            }`}
+                        >
+                            {active && (
+                                <span className="absolute top-0 h-0.5 w-8 rounded-full bg-primary" />
+                            )}
+                            <Icon className="h-5 w-5" strokeWidth={active ? 2.4 : 1.8} />
+                            <span>{label}</span>
+                        </button>
+                    </li>
+                ))}
+            </ul>
+        </nav>,
         document.body
     );
 
@@ -102,13 +141,25 @@ const SearchResults = ({
 const StoreHeader = () => {
     useAnnounceOffset();
     const navigate = useNavigate();
+    const { pathname, search } = useLocation();
     const isMobile = useIsMobile();
-    const { toggleSidebar } = useSidebar();
+    const { toggleSidebar, openMobile } = useSidebar();
     const { theme } = useTheme();
     const dark = theme === 'dark';
     const [searchValue, setSearchValue] = useState('');
     const [showResults, setShowResults] = useState(false);
+    const [searchOpen, setSearchOpen] = useState(false); // mobile search sheet
     const { data: products, isLoading } = useGetProducts();
+
+    // Keep page content from hiding behind the fixed bottom bar on mobile
+    useEffect(() => {
+        if (!isMobile) return;
+        const prev = document.body.style.paddingBottom;
+        document.body.style.paddingBottom = 'calc(4rem + env(safe-area-inset-bottom))';
+        return () => {
+            document.body.style.paddingBottom = prev;
+        };
+    }, [isMobile]);
 
     const filteredProducts =
         searchValue && products
@@ -127,6 +178,7 @@ const StoreHeader = () => {
         navigate(`/product/${pLink}/${product.uid}`);
         setSearchValue('');
         setShowResults(false);
+        setSearchOpen(false);
     };
 
     const results = showResults && searchValue && (
@@ -137,6 +189,38 @@ const StoreHeader = () => {
             onPick={handleProductClick}
         />
     );
+
+    /* Bottom bar tabs. Change labels, icons and routes here. */
+    const tabs: NavTab[] = [
+        {
+            id: 'home',
+            label: 'მთავარი',
+            icon: Home,
+            active: pathname === '/',
+            onClick: () => navigate('/'),
+        },
+        {
+            id: 'menu',
+            label: 'მენიუ',
+            icon: LayoutGrid,
+            active: !!openMobile,
+            onClick: () => toggleSidebar(),
+        },
+        {
+            id: 'search',
+            label: 'ძებნა',
+            icon: Search,
+            active: searchOpen,
+            onClick: () => setSearchOpen(true),
+        },
+        {
+            id: 'wishlist',
+            label: 'სურვილები',
+            icon: Heart,
+            active: pathname === '/profile' && search.includes('activeTab=wishlist'),
+            onClick: () => navigate('/profile?activeTab=wishlist'),
+        },
+    ];
 
     return (
         <>
@@ -152,11 +236,8 @@ const StoreHeader = () => {
                     top: 'var(--announce-offset, 36px)',
                 }}
             >
-                <div>
-                    {isMobile ? (
-                        <CButton onClick={() => toggleSidebar()} variant="outline" icon={Menu} />
-                    ) : null}
-                </div>
+                {/* logo on mobile (the menu button moved to the bottom bar); empty spacer on desktop */}
+                {isMobile ? <Logo className="h-10 w-auto" /> : <div />}
 
                 <div className="relative flex-1 max-w-2xl">
                     {isMobile ? null : (
@@ -194,10 +275,8 @@ const StoreHeader = () => {
 
                 <CFlex align="center" gap="15px">
                     {isMobile && (
-                        <Sheet>
-                            <SheetTrigger>
-                                <SearchIcon />
-                            </SheetTrigger>
+                        // Opened from the "ძებნა" tab in the bottom bar
+                        <Sheet open={searchOpen} onOpenChange={setSearchOpen}>
                             <SheetContent className="pt-7" side="left">
                                 <SheetHeader>
                                     <SheetTitle>
@@ -251,6 +330,8 @@ const StoreHeader = () => {
                     <Cart />
                 </CFlex>
             </div>
+
+            {isMobile && <MobileBottomNav tabs={tabs} dark={dark} />}
         </>
     );
 };
