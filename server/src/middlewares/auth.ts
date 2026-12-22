@@ -23,7 +23,6 @@ export async function authMiddleware(
     const db: IDbTools = req.app.locals.db!;
 
     const authorizationHeader = req.headers.authorization;
-    console.log(authorizationHeader)
     if (!authorizationHeader || !authorizationHeader.startsWith("Bearer ")) {
       return helpers.sendError(res, "Authorization header not found");
     }

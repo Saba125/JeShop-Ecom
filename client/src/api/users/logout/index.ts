@@ -14,8 +14,8 @@ export const useLogOut = () => {
         },
         onSuccess: () => {
             dispatch(clearUser());
-            navigate('/auth/login');
-            localStorage.removeItem('accessToken');
+            navigate('/');
+            localStorage.removeItem('authToken');
             toast.success(`შესრულებულია!`);
         },
         onError: () => {

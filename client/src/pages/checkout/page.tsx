@@ -6,6 +6,7 @@ import {
     Banknote,
     Check,
     CreditCard,
+    Landmark,
     Lock,
     MapPin,
     Package,
@@ -25,6 +26,7 @@ import type { RootState } from '@/store/store';
 const DELIVERY_FEE = 0; // set a number (e.g. 5) when you start charging for delivery
 const STORE_ADDRESS = 'ა.კაზბეგის 115';
 const CART_ROUTE = '/cart'; // adjust to your cart route
+const TERMS_ROUTE = '/terms'; // adjust to your "terms and conditions" page
 
 type CartItem = {
     product_uid: number;
@@ -38,7 +40,72 @@ type CartItem = {
 };
 
 type DeliveryMethod = 'courier' | 'pickup';
-type PaymentMethod = 'cash' | 'card';
+type PaymentMethod = 'card' | 'bog' | 'tbc' | 'cash';
+
+/*
+ * Payment methods shown in step 3.
+ * - Add, remove or reorder entries here and the list updates by itself.
+ * - `online`: true = the customer pays on the site (card / bank page),
+ *   false = pays on delivery. It changes the text of the confirm button.
+ * - `enabled`: set to false to hide a method until its integration is ready.
+ * - `badges`: small marks shown next to the title. Give a badge a `src` to show an
+ *   image (put the official logo in /public/payments/, e.g. '/payments/visa.svg').
+ *   Without `src` it is shown as a plain text label.
+ * - `description`: the text in the grey box that opens when the method is selected.
+ */
+const PAYMENT_METHODS: {
+    id: PaymentMethod;
+    icon: React.ElementType;
+    title: string;
+    description: string;
+    badges: { label: string; src?: string }[];
+    online: boolean;
+    enabled: boolean;
+}[] = [
+    {
+        id: 'card',
+        icon: CreditCard,
+        title: 'ბარათით ონლაინ',
+        description:
+            'გადაიხადეთ უსაფრთხოდ საბანკო ბარათით (საკრედიტო/სადებეტო). გადახდის დასრულების შემდეგ შეკვეთა ავტომატურად დადასტურდება.',
+        badges: [{ label: 'VISA' }, { label: 'Mastercard' }],
+        online: true,
+        enabled: true,
+    },
+    {
+        id: 'bog',
+        icon: Landmark,
+        title: 'საქართველოს ბანკი, ბარათით გადახდა',
+        description:
+            'გადახდისას გადაგიყვანთ საქართველოს ბანკის უსაფრთხო გვერდზე, სადაც ბარათით დაასრულებთ გადახდას. გადახდის შემდეგ შეკვეთა ავტომატურად დადასტურდება.',
+        badges: [{ label: 'BOG' }, { label: 'VISA' }, { label: 'Mastercard' }],
+        online: true,
+        enabled: true,
+    },
+    {
+        id: 'tbc',
+        icon: Landmark,
+        title: 'TBC ბანკი, ბარათით გადახდა',
+        description:
+            'გადახდისას გადაგიყვანთ TBC ბანკის უსაფრთხო გვერდზე, სადაც ბარათით დაასრულებთ გადახდას. გადახდის შემდეგ შეკვეთა ავტომატურად დადასტურდება.',
+        badges: [{ label: 'TBC' }, { label: 'VISA' }, { label: 'Mastercard' }],
+        online: true,
+        enabled: true,
+    },
+    {
+        id: 'cash',
+        icon: Banknote,
+        title: 'გადახდა მიღებისას',
+        description: 'გადაიხადეთ ნაღდი ფულით ან ბარათით კურიერთან / მაღაზიაში, შეკვეთის მიღებისას.',
+        badges: [],
+        online: false,
+        enabled: true,
+    },
+];
+
+const AVAILABLE_METHODS = PAYMENT_METHODS.filter((m) => m.enabled);
+
+type ErrorKey = 'firstName' | 'lastName' | 'phone' | 'email' | 'city' | 'address' | 'comment' | 'terms';
 
 /* ---------- small building blocks ---------- */
 
@@ -131,6 +198,81 @@ const Option = ({
     </button>
 );
 
+/* One payment method: a row that expands to show its description when selected */
+const PaymentOption = ({
+    method,
+    selected,
+    onSelect,
+}: {
+    method: (typeof PAYMENT_METHODS)[number];
+    selected: boolean;
+    onSelect: () => void;
+}) => {
+    const Icon = method.icon;
+    return (
+        <div
+            className={clsx(
+                'rounded-xl border-2 transition-colors',
+                selected ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/40'
+            )}
+        >
+            <button
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                onClick={onSelect}
+                className="flex w-full items-center gap-3 p-4 text-left"
+            >
+                <span
+                    className={clsx(
+                        'flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2',
+                        selected ? 'border-primary bg-primary text-primary-foreground' : 'border-border'
+                    )}
+                >
+                    {selected && <Check className="h-3 w-3" />}
+                </span>
+                <Icon className={clsx('h-5 w-5 shrink-0', selected ? 'text-primary' : 'text-muted-foreground')} />
+                <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2">
+                    <span className="text-sm font-semibold">{method.title}</span>
+                    {method.badges.length > 0 && (
+                        <span className="flex flex-wrap items-center gap-1.5">
+                            {method.badges.map((b) =>
+                                b.src ? (
+                                    <img key={b.label} src={b.src} alt={b.label} className="h-6 w-auto" />
+                                ) : (
+                                    <span
+                                        key={b.label}
+                                        className="rounded-md border bg-background px-2 py-0.5 text-[11px] font-semibold text-muted-foreground"
+                                    >
+                                        {b.label}
+                                    </span>
+                                )
+                            )}
+                        </span>
+                    )}
+                </span>
+            </button>
+
+            {/* expanding panel */}
+            <div
+                aria-hidden={!selected}
+                className={clsx(
+                    'grid transition-[grid-template-rows] duration-200 ease-out',
+                    selected ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
+                )}
+            >
+                <div className="overflow-hidden">
+                    <div className="px-4 pb-4">
+                        <p className="rounded-lg bg-muted p-4 text-sm leading-relaxed text-muted-foreground">
+                            {method.description}
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+};
+
 /* ---------- page ---------- */
 
 const CheckoutPage = () => {
@@ -151,7 +293,8 @@ const CheckoutPage = () => {
         comment: '',
     });
     const [delivery, setDelivery] = useState<DeliveryMethod>('courier');
-    const [payment, setPayment] = useState<PaymentMethod>('cash');
+    const [payment, setPayment] = useState<PaymentMethod>(AVAILABLE_METHODS[0].id);
+    const [terms, setTerms] = useState(false);
     const [submitted, setSubmitted] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -171,9 +314,17 @@ const CheckoutPage = () => {
 
     const itemCount = items.reduce((s, i) => s + i.quantity, 0);
 
+    /* confirm button text: "pay 399.00₾" for online methods, "confirm order" for cash */
+    const isOnline = AVAILABLE_METHODS.find((m) => m.id === payment)?.online ?? false;
+    const confirmLabel = isSubmitting
+        ? 'მუშავდება...'
+        : isOnline
+          ? `გადახდა ${totals.total.toFixed(2)}₾`
+          : 'შეკვეთის დადასტურება';
+
     /* validation */
     const errors = useMemo(() => {
-        const e: Partial<Record<keyof typeof form, string>> = {};
+        const e: Partial<Record<ErrorKey, string>> = {};
         if (!form.firstName.trim()) e.firstName = 'სავალდებულოა';
         if (!form.lastName.trim()) e.lastName = 'სავალდებულოა';
         const phone = form.phone.replace(/[\s-]/g, '');
@@ -184,8 +335,9 @@ const CheckoutPage = () => {
             if (!form.city.trim()) e.city = 'სავალდებულოა';
             if (!form.address.trim()) e.address = 'სავალდებულოა';
         }
+        if (!terms) e.terms = 'გასაგრძელებლად დაეთანხმეთ წესებსა და პირობებს';
         return e;
-    }, [form, delivery]);
+    }, [form, delivery, terms]);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -205,16 +357,19 @@ const CheckoutPage = () => {
 
         setIsSubmitting(true);
         try {
-            // TODO: send `payload` to your order API, clear the cart, then navigate to a success page
+            // TODO: send `payload` to your order API, clear the cart, then navigate to a success page.
+            // For online methods ('card', 'bog', 'tbc') your API should create a payment session with
+            // that provider and return its payment URL; redirect to it
+            // (window.location.href = data.pay_url) instead of going straight to the success page.
             console.log('order payload', payload);
         } finally {
             setIsSubmitting(false);
         }
     };
 
-    const err = (key: keyof typeof form) => (submitted ? errors[key] : undefined);
-    const invalid = (key: keyof typeof form) => (submitted && errors[key] ? 'true' : undefined);
-    const inputClass = (key: keyof typeof form) =>
+    const err = (key: ErrorKey) => (submitted ? errors[key] : undefined);
+    const invalid = (key: ErrorKey) => (submitted && errors[key] ? 'true' : undefined);
+    const inputClass = (key: ErrorKey) =>
         clsx('h-11', err(key) && 'border-destructive focus-visible:ring-destructive/30');
 
     /* empty cart */
@@ -309,22 +464,52 @@ const CheckoutPage = () => {
                     </Section>
 
                     <Section step={3} title="გადახდის მეთოდი">
-                        <div role="radiogroup" className="space-y-3">
-                            <Option
-                                selected={payment === 'cash'}
-                                onSelect={() => setPayment('cash')}
-                                icon={Banknote}
-                                title="გადახდა მიღებისას"
-                                description="ნაღდი ან ბარათით კურიერთან / მაღაზიაში"
-                            />
-                            <Option
-                                selected={payment === 'card'}
-                                onSelect={() => setPayment('card')}
-                                icon={CreditCard}
-                                title="ბარათით ონლაინ"
-                                description="უსაფრთხო გადახდა ბარათით"
-                            />
+                        <div role="radiogroup" aria-label="გადახდის მეთოდი" className="space-y-3">
+                            {AVAILABLE_METHODS.map((m) => (
+                                <PaymentOption
+                                    key={m.id}
+                                    method={m}
+                                    selected={payment === m.id}
+                                    onSelect={() => setPayment(m.id)}
+                                />
+                            ))}
                         </div>
+
+                        {/* terms and conditions */}
+                        <div className="mt-6" data-invalid={invalid('terms')}>
+                            <label className="flex cursor-pointer items-start gap-3 text-sm leading-snug">
+                                <input
+                                    type="checkbox"
+                                    checked={terms}
+                                    onChange={(e) => setTerms(e.target.checked)}
+                                    className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-primary"
+                                />
+                                <span>
+                                    მე გავეცანი და ვეთანხმები საიტის წესებს,{' '}
+                                    <Link
+                                        to={TERMS_ROUTE}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="font-medium text-primary underline-offset-2 hover:underline"
+                                    >
+                                        წესები და პირობები
+                                    </Link>{' '}
+                                    <span className="text-destructive">*</span>
+                                </span>
+                            </label>
+                            {err('terms') && <p className="mt-1.5 text-xs text-destructive">{err('terms')}</p>}
+                        </div>
+
+                        {/* confirm button: text follows the selected payment method */}
+                        <Button
+                            type="submit"
+                            size="lg"
+                            disabled={isSubmitting}
+                            className="mt-5 h-12 w-full gap-2 rounded-xl text-base font-semibold"
+                        >
+                            <Lock className="h-4 w-4" />
+                            {confirmLabel}
+                        </Button>
                     </Section>
                 </div>
 
@@ -393,7 +578,7 @@ const CheckoutPage = () => {
 
                         <Button type="submit" size="lg" className="mt-6 h-12 w-full gap-2 rounded-xl text-base font-semibold" disabled={isSubmitting}>
                             <Lock className="h-4 w-4" />
-                            {isSubmitting ? 'მუშავდება...' : 'შეკვეთის დადასტურება'}
+                            {confirmLabel}
                         </Button>
 
                         <ul className="mt-5 space-y-2 text-xs text-muted-foreground">

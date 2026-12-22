@@ -50,7 +50,7 @@ Router.post(
 );
 Router.post("/products/category/:name", ProductRes.getProductByCategory);
 Router.post("/products/similar/:uid", ProductRes.getProductByBrandAndCategory);
-Router.get("/products/paginated", authMiddleware, ProductRes.getProductsPaginated);
+Router.get("/products/paginated", ProductRes.getProductsPaginated);
 Router.post("/products/all", ProductRes.getProducts);
 Router.put(
   "/product",
