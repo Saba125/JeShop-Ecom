@@ -11,6 +11,7 @@ import googleAuth from "../controllers/users/google_auth";
 import ReviewsRes from "../controllers/reviews/export";
 import AddressRes from "../controllers/address/export";
 import CheckoutRes from "../controllers/checkout/export";
+import flittResponse from "../controllers/flitt/response";
 const Router = express.Router();
 // Auth & Users
 Router.post("/register", UsersRes.registerUser);
@@ -88,4 +89,6 @@ Router.put("/review", ReviewsRes.editReview);
 Router.post("/address", authMiddleware, AddressRes.addAddress);
 // Checkout
 Router.post("/checkout", CheckoutRes.makeCheckout);
+Router.post("/payments/flitt/response", flittResponse);
+
 export default Router;

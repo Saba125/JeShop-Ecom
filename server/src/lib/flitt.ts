@@ -22,8 +22,8 @@ export async function createFlittCheckout(
     order_desc: params.order_desc,
     amount: params.amount,
     currency: "GEL",
-    server_callback_url: `${process.env.API_URL}/payments/flitt/callback`,
-    response_url: `${process.env.STORE_URL}/checkout/success`,
+    server_callback_url: `${process.env.API_URL}/api/payments/flitt/callback`,
+    response_url: `${process.env.API_URL}/api/payments/flitt/response`,
   };
 
   const keys = Object.keys(requestData)
