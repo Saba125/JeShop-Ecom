@@ -102,10 +102,39 @@ export const reviewsSchema = z.object({
   rating: z.number(),
   description: z.string().min(1, "შეიყვანეთ აღწერა!")
 });
+
+export const checkoutSchema = z.object({
+  customer: z.object({
+    address: z.string().min(1, "შეიყვანეთ მისამართი!"),
+    city: z.string().min(1, "შეიყვანეთ ქალაქი!"),
+    comment: z.string().optional().default(""),
+    email: z.email("იმეილი არასწორია, გთხოვ სწორად შეიყვანო").optional().or(z.literal("")),
+    firstName: z.string().min(1, "შეიყვანეთ სახელი!"),
+    lastName: z.string().min(1, "შეიყვანეთ გვარი!"),
+    phone: z.string().min(1, "შეიყვანეთ ტელეფონის ნომერი!"),
+  }),
+
+  delivery: z.enum(["courier"]),
+
+  items: z.array(
+    z.object({
+      price: z.number().positive("ფასი უნდა იყოს დადებითი!"),
+      product_uid: z.number().int().positive(),
+      quantity: z.number().int().positive("რაოდენობა უნდა იყოს მინიმუმ 1!"),
+    })
+  ).min(1, "კალათა ცარიელია!"),
+
+  payment: z.enum(["card"]),
+
+  total: z.number().positive("ჯამური თანხა არასწორია!"),
+});
 export const addressSchema = z.object({
   address_text: z.string().min(1),
   address_lat: z.number().min(1),
   address_lng: z.number().min(1),
+});
+export const orderSchema = z.object({
+
 });
 export const validateSchema = <T>(schema: z.ZodSchema<T>, data: any) => {
   const result = schema.safeParse(data);

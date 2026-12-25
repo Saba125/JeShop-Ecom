@@ -98,6 +98,7 @@ const PAYMENT_METHODS: {
         title: 'გადახდა მიღებისას',
         description: 'გადაიხადეთ ნაღდი ფულით ან ბარათით კურიერთან / მაღაზიაში, შეკვეთის მიღებისას.',
         badges: [],
+
         online: false,
         enabled: true,
     },
@@ -346,17 +347,17 @@ const CheckoutPage = () => {
             document.querySelector('[data-invalid="true"]')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
             return;
         }
-
         const payload = {
             customer: form,
             delivery,
             payment,
-            items: items.map((i) => ({ product_uid: i.product_uid, quantity: i.quantity })),
+            items: items.map((i) => ({ product_uid: i.product_uid, quantity: i.quantity, price: i.new_price })),
             total: totals.total,
         };
 
         setIsSubmitting(true);
         try {
+            console.log(payload)
             // TODO: send `payload` to your order API, clear the cart, then navigate to a success page.
             // For online methods ('card', 'bog', 'tbc') your API should create a payment session with
             // that provider and return its payment URL; redirect to it
