@@ -105,6 +105,7 @@ export const reviewsSchema = z.object({
 
 export const checkoutSchema = z.object({
   customer: z.object({
+    uid: z.number().optional(),
     address: z.string().min(1, "შეიყვანეთ მისამართი!"),
     city: z.string().min(1, "შეიყვანეთ ქალაქი!"),
     comment: z.string().optional().default(""),
