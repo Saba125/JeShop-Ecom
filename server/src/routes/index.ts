@@ -10,6 +10,7 @@ import SalesRes from "../controllers/sales/export";
 import googleAuth from "../controllers/users/google_auth";
 import ReviewsRes from "../controllers/reviews/export";
 import AddressRes from "../controllers/address/export";
+import CheckoutRes from "../controllers/checkout/export";
 const Router = express.Router();
 // Auth & Users
 Router.post("/register", UsersRes.registerUser);
@@ -85,4 +86,6 @@ Router.post("/review", ReviewsRes.addReview);
 Router.put("/review", ReviewsRes.editReview);
 // Address
 Router.post("/address", authMiddleware, AddressRes.addAddress);
+// Checkout
+Router.post("/checkout", CheckoutRes.makeCheckout);
 export default Router;

@@ -22,7 +22,7 @@ interface Config {
 }
 
 const config: Config = {
-  APP_PORT: Number(process.env.APP_PORT) || 5000,
+  APP_PORT: Number(process.env.APP_PORT) || 5001,
   DB_PORT: Number(process.env.DB_PORT) || 3306,
   DB_HOST: process.env.DB_HOST || "127.0.0.1",
   DB_USER: process.env.DB_USER || "root",

@@ -2,30 +2,28 @@ import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import {
-    ArrowLeft,
     Banknote,
     Check,
     CreditCard,
-    Landmark,
     Lock,
     MapPin,
     Package,
-    ShieldCheck,
     ShoppingBag,
     Store,
     Truck,
 } from 'lucide-react';
+import { SiApplepay, SiGooglepay } from 'react-icons/si';
 import clsx from 'clsx';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { API_URL } from '@/constants';
 import type { RootState } from '@/store/store';
+import { useCheckout } from '@/api/checkout/add_';
 
 /* ---------- config ---------- */
 
 const DELIVERY_FEE = 0; // set a number (e.g. 5) when you start charging for delivery
 const STORE_ADDRESS = 'ა.კაზბეგის 115';
-const CART_ROUTE = '/cart'; // adjust to your cart route
 const TERMS_ROUTE = '/terms'; // adjust to your "terms and conditions" page
 
 type CartItem = {
@@ -40,57 +38,35 @@ type CartItem = {
 };
 
 type DeliveryMethod = 'courier' | 'pickup';
-type PaymentMethod = 'card' | 'bog' | 'tbc' | 'cash';
+type PaymentMethod = 'card' | 'cash';
 
-/*
- * Payment methods shown in step 3.
- * - Add, remove or reorder entries here and the list updates by itself.
- * - `online`: true = the customer pays on the site (card / bank page),
- *   false = pays on delivery. It changes the text of the confirm button.
- * - `enabled`: set to false to hide a method until its integration is ready.
- * - `badges`: small marks shown next to the title. Give a badge a `src` to show an
- *   image (put the official logo in /public/payments/, e.g. '/payments/visa.svg').
- *   Without `src` it is shown as a plain text label.
- * - `description`: the text in the grey box that opens when the method is selected.
- */
+type PaymentBadge = {
+    label: string;
+    icon?: React.ElementType; // shows a logo instead of the text
+    className?: string;
+};
+
 const PAYMENT_METHODS: {
     id: PaymentMethod;
     icon: React.ElementType;
     title: string;
     description: string;
-    badges: { label: string; src?: string }[];
+    badges: PaymentBadge[];
     online: boolean;
-    enabled: boolean;
 }[] = [
     {
         id: 'card',
         icon: CreditCard,
-        title: 'ბარათით ონლაინ',
+        title: 'ონლაინ გადახდა',
         description:
-            'გადაიხადეთ უსაფრთხოდ საბანკო ბარათით (საკრედიტო/სადებეტო). გადახდის დასრულების შემდეგ შეკვეთა ავტომატურად დადასტურდება.',
-        badges: [{ label: 'VISA' }, { label: 'Mastercard' }],
+            'გადახდისას გადაგიყვანთ უსაფრთხო გადახდის გვერდზე. გადახდის შემდეგ შეკვეთა ავტომატურად დადასტურდება.',
+        badges: [
+            { label: 'Apple Pay', icon: SiApplepay, className: 'bg-white text-black' },
+            { label: 'Google Pay', icon: SiGooglepay, className: 'bg-white text-black' },
+            { label: 'BOG', className: 'border-transparent bg-[#ff6022] text-white' },
+            { label: 'TBC Pay', className: 'border-transparent bg-[#00a3e0] text-white' },
+        ],
         online: true,
-        enabled: true,
-    },
-    {
-        id: 'bog',
-        icon: Landmark,
-        title: 'საქართველოს ბანკი, ბარათით გადახდა',
-        description:
-            'გადახდისას გადაგიყვანთ საქართველოს ბანკის უსაფრთხო გვერდზე, სადაც ბარათით დაასრულებთ გადახდას. გადახდის შემდეგ შეკვეთა ავტომატურად დადასტურდება.',
-        badges: [{ label: 'BOG' }, { label: 'VISA' }, { label: 'Mastercard' }],
-        online: true,
-        enabled: true,
-    },
-    {
-        id: 'tbc',
-        icon: Landmark,
-        title: 'TBC ბანკი, ბარათით გადახდა',
-        description:
-            'გადახდისას გადაგიყვანთ TBC ბანკის უსაფრთხო გვერდზე, სადაც ბარათით დაასრულებთ გადახდას. გადახდის შემდეგ შეკვეთა ავტომატურად დადასტურდება.',
-        badges: [{ label: 'TBC' }, { label: 'VISA' }, { label: 'Mastercard' }],
-        online: true,
-        enabled: true,
     },
     {
         id: 'cash',
@@ -98,15 +74,11 @@ const PAYMENT_METHODS: {
         title: 'გადახდა მიღებისას',
         description: 'გადაიხადეთ ნაღდი ფულით ან ბარათით კურიერთან / მაღაზიაში, შეკვეთის მიღებისას.',
         badges: [],
-
         online: false,
-        enabled: true,
     },
 ];
 
-const AVAILABLE_METHODS = PAYMENT_METHODS.filter((m) => m.enabled);
-
-type ErrorKey = 'firstName' | 'lastName' | 'phone' | 'email' | 'city' | 'address' | 'comment' | 'terms';
+type ErrorKey = 'firstName' | 'lastName' | 'phone' | 'email' | 'city' | 'address' | 'terms';
 
 /* ---------- small building blocks ---------- */
 
@@ -237,18 +209,19 @@ const PaymentOption = ({
                     <span className="text-sm font-semibold">{method.title}</span>
                     {method.badges.length > 0 && (
                         <span className="flex flex-wrap items-center gap-1.5">
-                            {method.badges.map((b) =>
-                                b.src ? (
-                                    <img key={b.label} src={b.src} alt={b.label} className="h-6 w-auto" />
-                                ) : (
-                                    <span
-                                        key={b.label}
-                                        className="rounded-md border bg-background px-2 py-0.5 text-[11px] font-semibold text-muted-foreground"
-                                    >
-                                        {b.label}
-                                    </span>
-                                )
-                            )}
+                            {method.badges.map(({ label, icon: Logo, className }) => (
+                                <span
+                                    key={label}
+                                    role="img"
+                                    aria-label={label}
+                                    className={clsx(
+                                        'flex h-7 min-w-12 items-center justify-center rounded-md border px-2 text-[11px] font-bold',
+                                        className
+                                    )}
+                                >
+                                    {Logo ? <Logo className="h-7 w-8" /> : label}
+                                </span>
+                            ))}
                         </span>
                     )}
                 </span>
@@ -278,7 +251,7 @@ const PaymentOption = ({
 
 const CheckoutPage = () => {
     const navigate = useNavigate();
-
+    const { mutateAsync: checkout, isPending: isSubmitting } = useCheckout();
     // Cart items from Redux. If your slice isn't called `cart` / `products`, change this line.
     const items: CartItem[] = useSelector(
         (state: RootState) => (state as any).cart?.products ?? []
@@ -294,10 +267,9 @@ const CheckoutPage = () => {
         comment: '',
     });
     const [delivery, setDelivery] = useState<DeliveryMethod>('courier');
-    const [payment, setPayment] = useState<PaymentMethod>(AVAILABLE_METHODS[0].id);
+    const [payment, setPayment] = useState<PaymentMethod>('card');
     const [terms, setTerms] = useState(false);
     const [submitted, setSubmitted] = useState(false);
-    const [isSubmitting, setIsSubmitting] = useState(false);
 
     const set = (key: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
         setForm((f) => ({ ...f, [key]: e.target.value }));
@@ -315,8 +287,8 @@ const CheckoutPage = () => {
 
     const itemCount = items.reduce((s, i) => s + i.quantity, 0);
 
-    /* confirm button text: "pay 399.00₾" for online methods, "confirm order" for cash */
-    const isOnline = AVAILABLE_METHODS.find((m) => m.id === payment)?.online ?? false;
+    /* confirm button text: "pay 399.00₾" for online, "confirm order" for cash */
+    const isOnline = PAYMENT_METHODS.find((m) => m.id === payment)?.online ?? false;
     const confirmLabel = isSubmitting
         ? 'მუშავდება...'
         : isOnline
@@ -342,29 +314,35 @@ const CheckoutPage = () => {
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        if (isSubmitting) return;
         setSubmitted(true);
+
         if (Object.keys(errors).length > 0) {
-            document.querySelector('[data-invalid="true"]')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            // wait for React to render the data-invalid attributes before scrolling
+            requestAnimationFrame(() => {
+                document
+                    .querySelector('[data-invalid="true"]')
+                    ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            });
             return;
         }
+
         const payload = {
             customer: form,
             delivery,
             payment,
-            items: items.map((i) => ({ product_uid: i.product_uid, quantity: i.quantity, price: i.new_price })),
+            items: items.map((i) => ({
+                product_uid: i.product_uid,
+                quantity: i.quantity,
+                price: i.new_price,
+            })),
             total: totals.total,
         };
 
-        setIsSubmitting(true);
         try {
-            console.log(payload)
-            // TODO: send `payload` to your order API, clear the cart, then navigate to a success page.
-            // For online methods ('card', 'bog', 'tbc') your API should create a payment session with
-            // that provider and return its payment URL; redirect to it
-            // (window.location.href = data.pay_url) instead of going straight to the success page.
-            console.log('order payload', payload);
-        } finally {
-            setIsSubmitting(false);
+            await checkout(payload);
+        } catch (error) {
+            console.error('Checkout failed:', error);
         }
     };
 
@@ -466,7 +444,7 @@ const CheckoutPage = () => {
 
                     <Section step={3} title="გადახდის მეთოდი">
                         <div role="radiogroup" aria-label="გადახდის მეთოდი" className="space-y-3">
-                            {AVAILABLE_METHODS.map((m) => (
+                            {PAYMENT_METHODS.map((m) => (
                                 <PaymentOption
                                     key={m.id}
                                     method={m}

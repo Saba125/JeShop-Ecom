@@ -41,9 +41,10 @@ app.use((req: Request, res: Response, next: NextFunction) => {
 
 
 app.use("/api", Router);
-
+console.log(port)
 httpServer.listen(port, async() => {
   try {
+    console.log(port)
     const dbTools = await getDbTools();
     logger.info(`SERVER RUNNING ON ${port}`);
     app.locals.db = dbTools;

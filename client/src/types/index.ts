@@ -195,3 +195,33 @@ export type Review = {
     rating: number;
     description: string
 }
+export interface CheckoutRequest {
+  customer: {
+    uid?: number;
+    address: string;
+    city: string;
+    comment?: string;
+    email?: string;
+    firstName: string;
+    lastName: string;
+    phone: string;
+  };
+
+    delivery: "courier" | "pickup";
+
+
+  items: {
+    price: number;
+    product_uid: number;
+    quantity: number;
+  }[];
+
+  payment: "card" | "bog" | "tbc" | "cash"
+
+  total: number;
+}
+
+export interface CheckoutResponse {
+  success: boolean;
+  checkoutUrl: string;
+}

@@ -22,7 +22,7 @@ const SaleProductsSection = ({ isFullPage }: SaleProductsSection) => {
     const getActiveSale = (product: TGetProducts) => {
         return product.sales_items?.find((sale) => sale.is_active === 1);
     };
-
+    console.log(products)
     const saleProducts = products?.filter((product) => getActiveSale(product)) || [];
 
     if (isPending) {
